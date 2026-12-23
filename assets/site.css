@@ -434,3 +434,5 @@ a.s-team:hover{border-color:var(--blue);box-shadow:0 10px 26px rgba(16,40,58,.1)
 .adm-lay select{width:auto;padding:6px 10px}
 
 .adm-hid{display:inline-block;margin-right:4px;padding:2px 8px;border-radius:999px;background:#eef1f3;color:#66757e;font-size:12.5px;font-weight:700}
+
+.s-person .ph img[style*="--z"]{transform:scale(var(--z));transform-origin:50% 14%}
