@@ -338,7 +338,7 @@ window.HRC_POSTS = [
   "id": "005",
   "date": "2026-12-30",
   "cat": "lore",
-  "title": "공팀장의 과거 이야기 (공지태 비설 포함)",
+  "title": "공팀장의 과거 이야기...🙊",
   "images": [],
   "blocks": [
    {
