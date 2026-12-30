@@ -76,7 +76,10 @@
   }
   function blocksHtml(blocks, resolve) {
     resolve = resolve || function (it) { return '../' + it.src; };
-    return blocks.map(function (b) {
+    var foldOpen = false;
+    var parts = blocks.map(function (b) {
+      if (b.t === 'fold') { var h = (foldOpen ? '</div></details>' : '') + '<details class="fold"><summary>' + esc(b.v || '접기') + '</summary><div class="fold-in">'; foldOpen = true; return h; }
+      if (b.t === 'foldend') { if (!foldOpen) return ''; foldOpen = false; return '</div></details>'; }
       if (b.t === 'text') return textHtml(b.v || '');
       if (b.t === 'file') {
         return (b.items || []).map(function (it) {
@@ -90,7 +93,9 @@
       var cls = lay === 'two' ? 'gal gal-two' : lay === 'three' ? 'gal gal-three' : lay === 'grid' ? 'gal gal-sq ' + (n === 2 || n === 4 ? 'gal-c2' : 'gal-c3') : '';
       var imgs = (b.items || []).map(function (it) { return '<img src="' + esc(resolve(it)) + '" alt="" loading="lazy">'; }).join('');
       return imgs ? '<figure' + (cls ? ' class="' + cls + '"' : '') + '>' + imgs + '</figure>' : '';
-    }).join('\n');
+    });
+    if (foldOpen) parts.push('</div></details>');
+    return parts.join('\n');
   }
   function toBlocks(p) {
     if (p.blocks) return JSON.parse(JSON.stringify(p.blocks));
@@ -238,22 +243,26 @@
   function drawEditor() {
     var e = editing;
     var opts = Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (e.cat === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('');
+    var inFold = false;
     var blocks = e.blocks.map(function (b, i) {
+      var ind = inFold ? ' adm-in' : '';
       var tools = '<div class="adm-bt"><button type="button" data-up="' + i + '" title="위로">↑</button><button type="button" data-dn="' + i + '" title="아래로">↓</button><button type="button" data-rm="' + i + '" title="삭제">✕</button></div>';
-      if (b.t === 'text') return '<div class="adm-b">' + tools + '<textarea data-t="' + i + '" rows="6" placeholder="내용을 쓰세요. 빈 줄로 문단을 나눠요.">' + esc(b.v) + '</textarea></div>';
+      if (b.t === 'fold') { inFold = true; return '<div class="adm-b adm-fold">' + tools + '<label>▼ 접기 시작 <small>(접어 둔 상태에서 보일 제목)</small><input type="text" data-fv="' + i + '" value="' + esc(b.v || '') + '" placeholder="예: 공팀장"></label></div>'; }
+      if (b.t === 'foldend') { inFold = false; return '<div class="adm-b adm-foldend">' + tools + '<b>▲ 접기 끝</b></div>'; }
+      if (b.t === 'text') return '<div class="adm-b' + ind + '">' + tools + '<textarea data-t="' + i + '" rows="6" placeholder="내용을 쓰세요. 빈 줄로 문단을 나눠요.">' + esc(b.v) + '</textarea></div>';
       if (b.t === 'file') {
         var fl = b.items.map(function (it, j) {
           var pv = prev(it), nm = it.name || it.src.split('/').pop();
           var pl = it.kind === 'video' ? '<video controls playsinline preload="metadata" src="' + esc(pv) + '"></video>' : '<audio controls preload="none" src="' + esc(pv) + '"></audio>';
           return '<div class="adm-file"><span>' + esc(nm) + '</span>' + pl + '<button type="button" data-ri="' + i + ',' + j + '" title="이 파일 빼기">✕</button></div>';
         }).join('');
-        return '<div class="adm-b">' + tools + fl + '<label class="adm-add">+ 파일 추가<input type="file" accept="audio/*,video/*" multiple data-m="' + i + '"></label></div>';
+        return '<div class="adm-b' + ind + '">' + tools + fl + '<label class="adm-add">+ 파일 추가<input type="file" accept="audio/*,video/*" multiple data-m="' + i + '"></label></div>';
       }
       var th = b.items.map(function (it, j) { return '<figure><img src="' + esc(prev(it)) + '" alt=""><button type="button" data-ri="' + i + ',' + j + '" title="이 사진 빼기">✕</button></figure>'; }).join('');
       var lay = b.layout || 'big';
       var sel = b.items.length > 1 ? '<label class="adm-lay">배치 <select data-lay="' + i + '">' +
         [['grid', '정사각 모아보기'], ['two', '2장씩 나란히'], ['three', '3장씩 나란히'], ['big', '세로로 크게']].map(function (o) { return '<option value="' + o[0] + '"' + (lay === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' : '';
-      return '<div class="adm-b">' + tools + sel + '<div class="adm-imgs">' + th + '</div><label class="adm-add">+ 사진 추가<input type="file" accept="image/*" multiple data-f="' + i + '"></label></div>';
+      return '<div class="adm-b' + ind + '">' + tools + sel + '<div class="adm-imgs">' + th + '</div><label class="adm-add">+ 사진 추가<input type="file" accept="image/*" multiple data-f="' + i + '"></label></div>';
     }).join('');
     app.innerHTML = '<div class="adm-top"><button type="button" class="adm-link" id="a-back">← 목록으로</button></div>' +
       '<div class="adm-card"><h2>' + (e.isNew ? '새 글' : '글 수정 (' + esc(e.id) + ')') + '</h2>' +
@@ -261,7 +270,7 @@
       '<div class="adm-row"><label>분류<select id="e-cat">' + opts + '</select></label><label>작성일<input id="e-date" type="date" value="' + esc(e.date) + '"></label></div>' +
       '<label>공개 상태<select id="e-vis"><option value="0"' + (e.hidden ? '' : ' selected') + '>공개 (방문자에게 보임)</option><option value="1"' + (e.hidden ? ' selected' : '') + '>비공개 (나만 관리자에서 보임)</option></select></label>' +
       toolbar() + '<div class="adm-blocks">' + blocks + '</div>' +
-      '<div class="adm-addrow"><button type="button" id="a-addt">+ 글 칸 추가</button><label class="adm-add">+ 사진 칸 추가<input type="file" accept="image/*" multiple id="a-addi"></label><label class="adm-add">+ 소리·영상 칸 추가<input type="file" accept="audio/*,video/*" multiple id="a-addm"></label></div>' +
+      '<div class="adm-addrow"><button type="button" id="a-addt">+ 글 칸 추가</button><button type="button" id="a-addf">+ 접기 시작</button><button type="button" id="a-adde">+ 접기 끝</button><label class="adm-add">+ 사진 칸 추가<input type="file" accept="image/*" multiple id="a-addi"></label><label class="adm-add">+ 소리·영상 칸 추가<input type="file" accept="audio/*,video/*" multiple id="a-addm"></label></div>' +
       '<p class="adm-hint">꾸미기 도구는 글 칸을 클릭하고, 꾸밀 글자를 드래그로 선택한 뒤 버튼을 누르세요. 소제목·구분선·가운데는 앞뒤에 빈 줄이 있어야 해요.</p>' +
       '<div id="adm-prev" class="adm-prev" hidden></div>' +
       '<div class="adm-save"><button type="button" class="s-btn s-btn-l" id="a-prev">미리보기</button><button type="button" class="s-btn s-btn-d" id="a-save">저장하기</button><span id="adm-msg" class="adm-msg"></span></div></div>';
@@ -270,6 +279,7 @@
     $('#e-cat').onchange = function () { e.cat = this.value; };
     $('#e-date').onchange = function () { e.date = this.value; };
     $('#e-vis').onchange = function () { e.hidden = this.value === '1'; };
+    app.querySelectorAll('[data-fv]').forEach(function (t) { t.oninput = function () { e.blocks[+t.getAttribute('data-fv')].v = t.value; }; });
     app.querySelectorAll('[data-t]').forEach(function (t) { t.oninput = function () { e.blocks[+t.getAttribute('data-t')].v = t.value; }; t.onfocus = function () { lastTa = t; }; });
     app.querySelectorAll('.adm-tb button').forEach(function (b) {
       b.onmousedown = function (ev) { ev.preventDefault(); };
@@ -283,6 +293,8 @@
     app.querySelectorAll('[data-lay]').forEach(function (sl) { sl.onchange = function () { e.blocks[+sl.getAttribute('data-lay')].layout = sl.value; }; });
     app.querySelectorAll('[data-f]').forEach(function (f) { f.onchange = function () { addFiles(f.files, +f.getAttribute('data-f')); }; });
     $('#a-addt').onclick = function () { e.blocks.push({ t: 'text', v: '' }); drawEditor(); };
+    $('#a-addf').onclick = function () { e.blocks.push({ t: 'fold', v: '' }); e.blocks.push({ t: 'text', v: '' }); drawEditor(); };
+    $('#a-adde').onclick = function () { e.blocks.push({ t: 'foldend' }); drawEditor(); };
     $('#a-addi').onchange = function () { addFiles(this.files, -1); };
     $('#a-addm').onchange = function () { addMedia(this.files, -1); };
     app.querySelectorAll('[data-m]').forEach(function (f) { f.onchange = function () { addMedia(f.files, +f.getAttribute('data-m')); }; });
@@ -377,13 +389,15 @@
     if (busy) return;
     var e = editing;
     if (!e.title.trim()) return msg('제목을 입력해 주세요.', 'err');
-    var blocks = e.blocks.filter(function (b) { return b.t === 'text' ? (b.v || '').trim() : b.items.length; });
+    var blocks = e.blocks.filter(function (b) { return b.t === 'fold' || b.t === 'foldend' ? true : b.t === 'text' ? (b.v || '').trim() : b.items.length; });
     if (!blocks.length) return msg('내용을 입력해 주세요.', 'err');
     busy = true; msg('저장하는 중… 사진이 많으면 조금 걸려요.');
     var upload = [], clean = [];
     var chain = Promise.resolve();
     blocks.forEach(function (b) {
       if (b.t === 'text') return clean.push({ t: 'text', v: b.v });
+      if (b.t === 'fold') return clean.push({ t: 'fold', v: (b.v || '').trim() });
+      if (b.t === 'foldend') return clean.push({ t: 'foldend' });
       var nb = { t: b.t, items: [] }; if (b.layout) nb.layout = b.layout; clean.push(nb);
       b.items.forEach(function (it) {
         if (!it.pending) return nb.items.push(it.kind ? { src: it.src, kind: it.kind, name: it.name } : { src: it.src });

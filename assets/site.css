@@ -436,3 +436,18 @@ a.s-team:hover{border-color:var(--blue);box-shadow:0 10px 26px rgba(16,40,58,.1)
 .adm-hid{display:inline-block;margin-right:4px;padding:2px 8px;border-radius:999px;background:#eef1f3;color:#66757e;font-size:12.5px;font-weight:700}
 
 .s-person .ph img[style*="--z"]{transform:scale(var(--z));transform-origin:50% 14%}
+
+/* 접기 */
+.s-post-body .tx details.fold{margin:22px 0;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.s-post-body .tx details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 18px;font-weight:800;font-size:16.5px;color:var(--ink)}
+.s-post-body .tx details.fold>summary::-webkit-details-marker{display:none}
+.s-post-body .tx details.fold>summary:after{content:"펼치기 ▾";flex:0 0 auto;font-size:13px;font-weight:700;color:var(--blue)}
+.s-post-body .tx details.fold[open]>summary:after{content:"접기 ▴"}
+.s-post-body .tx details.fold[open]>summary{background:#f2f6fd;border-bottom:1px solid var(--line)}
+.s-post-body .tx details.fold>summary:hover{background:#f2f6fd}
+.s-post-body .tx .fold-in{padding:22px 20px 26px}
+.s-post-body .tx .fold-in>:first-child{margin-top:0}
+.s-post-body .tx .fold-in>:last-child{margin-bottom:0}
+.adm-fold{border:2px solid #7aa0e6;background:#eef4ff}
+.adm-foldend{border:2px solid #7aa0e6;background:#eef4ff;padding-top:10px;padding-bottom:10px}
+.adm-in{margin-left:22px;border-left:3px solid #7aa0e6}
