@@ -54,7 +54,17 @@
     Object.keys(TAGS).forEach(function (k) {
       s = s.replace(new RegExp('\\[' + k + '\\]([\\s\\S]*?)\\[\\/' + k + '\\]', 'g'), TAGS[k][0] + '$1' + TAGS[k][1]);
     });
-    return s.replace(/\[링크 (https?:\/\/[^\]\s]+)\]([\s\S]*?)\[\/링크\]/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$2</a>');
+    s = s.replace(/\[링크 (https?:\/\/[^\]\s]+)\]([\s\S]*?)\[\/링크\]/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$2</a>');
+    // 그냥 붙여 넣은 주소도 눌러서 열리게
+    return s.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, function (m, pre, u) {
+      var tail = (u.match(/[.,!?)]+$/) || [''])[0]; if (tail) u = u.slice(0, u.length - tail.length);
+      return pre + '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>' + tail;
+    });
+  }
+  function ytCard(url) {
+    var m = String(url).match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+    if (!m) return '';
+    return '<a class="yt" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span class="yt-th" style="background-image:url(https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg)"><i>▶</i></span><span class="yt-b"><b>YouTube에서 듣기·보기</b><small>누르면 새 창에서 열려요</small></span></a>';
   }
   function textHtml(v) {
     v = String(v || '').replace(/\r/g, '');
@@ -68,6 +78,7 @@
       if (i % 2) return void (out += gap(Math.max(0, seg.length - 2)));
       var para = seg.trim(); if (!para) return;
       if (/^---+$/.test(para)) out += '<hr>';
+      else if (/^https?:\/\/\S+$/.test(para) && ytCard(para)) out += ytCard(para);
       else if (/^## /.test(para)) out += '<h4>' + inline(para.slice(3)) + '</h4>';
       else if (/^\[가운데\]/.test(para)) out += '<p class="ctr">' + inline(para.replace(/^\[가운데\]\s*/, '')).replace(/\n/g, '<br>') + '</p>';
       else out += '<p>' + inline(para).replace(/\n/g, '<br>') + '</p>';
